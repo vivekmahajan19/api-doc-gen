@@ -1,0 +1,26 @@
+[
+  {
+    "code": "app.get('/users/:id', (req, res) => res.json(db.find(req.params.id)))",
+    "method": "GET", "path": "/users/:id", "params": ["id"]
+  },
+  {
+    "code": "app.post('/signup', (req, res) => { const { email } = req.body; if (!email) return res.status(400).json({ error: 'email required' }); res.status(201).json({ email }); })",
+    "method": "POST", "path": "/signup", "params": ["email"]
+  },
+  {
+    "code": "app.delete('/items/:itemId', (req, res) => { const item = db.remove(req.params.itemId); if (!item) return res.status(404).send('not found'); res.sendStatus(204); })",
+    "method": "DELETE", "path": "/items/:itemId", "params": ["itemId"]
+  },
+  {
+    "code": "app.get('/search', (req, res) => res.json(db.search(req.query.q, req.query.limit)))",
+    "method": "GET", "path": "/search", "params": ["limit", "q"]
+  },
+  {
+  "code": "app.get('/ping', (req, res) => res.send('pong'))",
+  "method": "GET", "path": "/ping", "params": []
+},
+{
+  "code": "app.put('/users/:id', (req, res) => { const { name, age } = req.body; db.update(req.params.id, { name, age }); res.json({ ok: true }); })",
+  "method": "PUT", "path": "/users/:id", "params": ["age", "id", "name"]
+}
+]

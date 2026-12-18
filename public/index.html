@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>API Doc Generator</title></head>
+<body style="font-family:sans-serif;max-width:720px;margin:2rem auto">
+  <h1>API Doc Generator</h1>
+  <p><small>Don't paste private or company code.</small></p>
+  <textarea id="code" rows="8" style="width:100%"
+    placeholder="app.get('/users/:id', (req, res) => ...)"></textarea>
+  <button id="go">Generate</button>
+  <pre id="out"></pre>
+  <script>
+    document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  const btn = document.getElementById('go');
+  out.textContent = '';
+  btn.disabled = true;
+
+  try {
+    const r = await fetch('/generate/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: document.getElementById('code').value }),
+    });
+
+    // Errors found before streaming starts (empty input, too many requests)
+    if (!r.ok || !r.body) {
+      out.textContent = await r.text();
+      return;
+    }
+
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let raw = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? ''; // keep any half-received line for next time
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const msg = JSON.parse(line);
+
+        if (msg.type === 'chunk') {
+          raw += msg.text;
+          out.textContent = raw;
+        } else if (msg.type === 'reset') {
+          raw = '';
+          out.textContent = 'Retrying...';
+        } else if (msg.type === 'done') {
+          out.textContent = JSON.stringify(msg.doc, null, 2);
+        } else if (msg.type === 'error') {
+          out.textContent = msg.error;
+        }
+      }
+    }
+  } catch (e) {
+    out.textContent = 'Network error. Is the server running?';
+  } finally {
+    btn.disabled = false;
+  }
+};
+  </script>
+</body>
+</html>
